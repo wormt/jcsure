@@ -1,4 +1,4 @@
-# fresno
+# jcsure
 
 A JCS library written in Gleam on the BEAM.
 
