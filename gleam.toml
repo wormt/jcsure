@@ -1,0 +1,12 @@
+name = "jcsure"
+version = "0.1.0"
+description = "An RFC 8785 library"
+licences = ["AGPL-3.0-only"]
+
+[dependencies]
+gleam_stdlib = ">= 1.2.0 and < 2.0.0"
+gleam_json = ">= 3.1.0 and < 4.0.0"
+
+[dev-dependencies]
+gleeunit = ">= 1.6.0 and < 2.0.0"
+birdie = ">= 2.0.2 and < 3.0.0"
