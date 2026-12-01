@@ -1,8 +1,10 @@
 import gleam/list
+import ieee_float
 
 pub type EncodeError {
   DuplicateProperty(name: String)
   IntegerOutOfRange(value: Int)
+  FloatNotFinite(value: Float)
 }
 
 pub type Json {
@@ -30,8 +32,13 @@ fn validate_integer(value: Int) -> Result(Nil, EncodeError) {
   }
 }
 
+// RFC 7493: I-JSON should not express numbers with greater magnitude than an
+// IEEE 754 double precision number provides.
 fn validate_number(value: Float) -> Result(Nil, EncodeError) {
-  todo
+  case ieee_float.is_finite(ieee_float.finite(value)) {
+    True -> Ok(Nil)
+    False -> Error(FloatNotFinite(value))
+  }
 }
 
 fn validate_object(items: List(#(String, Json))) -> Result(Nil, EncodeError) {
