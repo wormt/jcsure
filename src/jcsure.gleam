@@ -1,3 +1,4 @@
+import gleam/json
 import gleam/list
 import ieee_float
 
@@ -41,10 +42,6 @@ fn validate_number(value: Float) -> Result(Nil, EncodeError) {
   }
 }
 
-fn validate_object(items: List(#(String, Json))) -> Result(Nil, EncodeError) {
-  todo
-}
-
 fn validate(value: Json) -> Result(Nil, EncodeError) {
   case value {
     Null | Boolean(_) -> Ok(Nil)
@@ -52,7 +49,8 @@ fn validate(value: Json) -> Result(Nil, EncodeError) {
     Integer(value) -> validate_integer(value)
     Number(value) -> validate_number(value)
     Array(items) -> list.try_each(items, validate)
-    Object(items) -> validate_object(items)
+    // TODO: "Objects in I-JSON messages MUST NOT have members with duplicate names"
+    Object(items) -> list.try_each(items, fn(entry) { validate(entry.1) })
   }
 }
 
