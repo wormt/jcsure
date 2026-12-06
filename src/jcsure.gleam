@@ -1,5 +1,7 @@
-import gleam/json
+import gleam/int
 import gleam/list
+import gleam/string
+import gleam/string_tree
 import ieee_float
 
 pub type EncodeError {
@@ -54,13 +56,42 @@ fn validate(value: Json) -> Result(Nil, EncodeError) {
   }
 }
 
+// 3.2.2.2 serialization of strings
+fn serialize_string(text: String) -> String {
+  let tree =
+    list.fold(
+      over: string.to_utf_codepoints(text),
+      from: string_tree.from_string("\""),
+      with: fn(tree: string_tree.StringTree, cp: UtfCodepoint) {
+        string_tree.append(tree, escape(string.utf_codepoint_to_int(cp), cp))
+      },
+    )
+  tree |> string_tree.append("\"") |> string_tree.to_string
+}
+
+fn escape(code: Int, cp: UtfCodepoint) -> String {
+  case code {
+    0x22 -> "\\\""
+    0x5C -> "\\\\"
+    0x08 -> "\\b"
+    0x09 -> "\\t"
+    0x0A -> "\\n"
+    0x0C -> "\\f"
+    0x0D -> "\\r"
+    n if n < 0x20 ->
+      "\\u00"
+      <> string.pad_start(string.lowercase(int.to_base16(n)), to: 2, with: "0")
+    _ -> string.from_utf_codepoints([cp])
+  }
+}
+
 fn serialize(value: Json) -> Result(String, EncodeError) {
   case value {
     Null -> todo
     Boolean(_) -> todo
     Integer(_) -> todo
     Number(_) -> todo
-    Text(_) -> todo
+    Text(value) -> Ok(serialize_string(value))
     Array(_) -> todo
     Object(_) -> todo
   }
