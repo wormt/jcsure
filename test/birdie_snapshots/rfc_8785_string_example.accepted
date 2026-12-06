@@ -1,0 +1,7 @@
+---
+version: 2.0.2
+title: rfc 8785 string example
+file: ./test/jcsure_test.gleam
+test_name: rfc_8785_string_example_snapshot_test
+---
+"€$\u000f\nA'B\"\\/"
