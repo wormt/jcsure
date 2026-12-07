@@ -1,5 +1,5 @@
 test:
-    gleam test
+    gleam run -m birdie
 
 check:
     gleam check
