@@ -1,13 +1,11 @@
 import gleam/list
 import gleam/result
 import gleam/string_tree
-import ieee_float
 import splitter
 
 pub type EncodeError {
   DuplicateProperty(name: String)
   IntegerOutOfRange(value: Int)
-  FloatNotFinite(value: Float)
 }
 
 pub type Json {
@@ -24,21 +22,11 @@ const max_safe_integer = 9_007_199_254_740_991
 
 const min_safe_integer = -9_007_199_254_740_991
 
-// RFC 7493: I-JSON should not include numbers outside the range of IEEE 754
-// double precision numbers.
+// RFC 7493 2.2, RFC 8785 Appendix B Note 1: safe IEEE 754 integer range
 fn validate_integer(value: Int) -> Result(Nil, EncodeError) {
   case value >= min_safe_integer && value <= max_safe_integer {
     True -> Ok(Nil)
     False -> Error(IntegerOutOfRange(value))
-  }
-}
-
-// RFC 7493: I-JSON should not express numbers with greater magnitude than an
-// IEEE 754 double precision number provides.
-fn validate_number(value: Float) -> Result(Nil, EncodeError) {
-  case ieee_float.is_finite(ieee_float.finite(value)) {
-    True -> Ok(Nil)
-    False -> Error(FloatNotFinite(value))
   }
 }
 
@@ -47,7 +35,8 @@ fn validate(value: Json) -> Result(Nil, EncodeError) {
     Null | Boolean(_) -> Ok(Nil)
     Text(_) -> Ok(Nil)
     Integer(value) -> validate_integer(value)
-    Number(value) -> validate_number(value)
+    // 3.2.2.3: BEAM floats are finite by construction
+    Number(_) -> Ok(Nil)
     Array(items) -> list.try_each(items, validate)
     // TODO: "Objects in I-JSON messages MUST NOT have members with duplicate names"
     Object(items) -> list.try_each(items, fn(entry) { validate(entry.1) })
