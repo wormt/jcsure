@@ -1,5 +1,8 @@
+import gleam/float
+import gleam/int
 import gleam/list
 import gleam/result
+import gleam/string
 import gleam/string_tree
 import splitter
 
@@ -147,12 +150,93 @@ fn escape(
   }
 }
 
+// 3.2.2.3 serialization of numbers (ECMA-262 7.1.12.1)
+fn serialize_number(value: Float) -> String {
+  // Erlang/OTP 27+ distinguishes -0.0 from 0.0 under exact equality (=:=).
+  case value >=. 0.0 && value <=. 0.0 {
+    True -> "0"
+    False ->
+      case value <. 0.0 {
+        True -> "-" <> serialize_positive_number(float.negate(value))
+        False -> serialize_positive_number(value)
+      }
+  }
+}
+
+fn serialize_positive_number(magnitude: Float) -> String {
+  let #(digits, digit_count, scale) = decompose_positive_number(magnitude)
+  case scale {
+    // ECMA-262 7.1.12.1 step 6: k <= n <= 21
+    _ if digit_count <= scale && scale <= 21 ->
+      digits <> string.repeat("0", scale - digit_count)
+    // ECMA-262 7.1.12.1 step 7: 0 < n <= 21
+    _ if 0 < scale && scale <= 21 ->
+      string.slice(digits, 0, scale) <> "." <> string.drop_start(digits, scale)
+    // ECMA-262 7.1.12.1 step 8: -6 < n <= 0
+    _ if -6 < scale && scale <= 0 -> "0." <> string.repeat("0", -scale) <> digits
+    // ECMA-262 7.1.12.1 steps 9 and 10: n <= -6 or n > 21
+    _ -> {
+      let exponent = scale - 1
+      let exponent_suffix = case exponent > 0 {
+        True -> "e+" <> int.to_string(exponent)
+        False -> "e-" <> int.to_string(-exponent)
+      }
+      case digit_count == 1 {
+        True -> digits <> exponent_suffix
+        False ->
+          string.slice(digits, 0, 1)
+          <> "."
+          <> string.drop_start(digits, 1)
+          <> exponent_suffix
+      }
+    }
+  }
+}
+
+// Relies on OTP 25+ Ryu float_to_binary(magnitude, [short]) for ECMA-262
+// 7.1.12.1 step 5 and Note 2 shortest round-trip digits.
+fn decompose_positive_number(magnitude: Float) -> #(String, Int, Int) {
+  let formatted = float.to_string(magnitude)
+  let #(mantissa, exponent) = case string.split_once(formatted, "e") {
+    Ok(#(mantissa, exponent_text)) -> #(
+      mantissa,
+      result.unwrap(int.parse(exponent_text), 0),
+    )
+    Error(Nil) -> #(formatted, 0)
+  }
+  let #(integer_part, fractional_part) = case string.split_once(mantissa, ".") {
+    Ok(parts) -> parts
+    Error(Nil) -> #(mantissa, "")
+  }
+  let raw_digits = integer_part <> fractional_part
+  let without_leading_zeros = drop_leading_zeros(raw_digits)
+  let leading_zeros =
+    string.byte_size(raw_digits) - string.byte_size(without_leading_zeros)
+  let scale = string.byte_size(integer_part) + exponent - leading_zeros
+  let digits = drop_trailing_zeros(without_leading_zeros)
+  #(digits, string.byte_size(digits), scale)
+}
+
+fn drop_leading_zeros(digits: String) -> String {
+  case digits {
+    "0" <> rest -> drop_leading_zeros(rest)
+    _ -> digits
+  }
+}
+
+fn drop_trailing_zeros(digits: String) -> String {
+  case string.ends_with(digits, "0") {
+    True -> drop_trailing_zeros(string.drop_end(digits, 1))
+    False -> digits
+  }
+}
+
 fn serialize(value: Json) -> Result(String, EncodeError) {
   case value {
     Null -> todo
     Boolean(_) -> todo
     Integer(_) -> todo
-    Number(_) -> todo
+    Number(value) -> Ok(serialize_number(value))
     Text(value) -> Ok(serialize_string(value))
     Array(_) -> todo
     Object(_) -> todo
