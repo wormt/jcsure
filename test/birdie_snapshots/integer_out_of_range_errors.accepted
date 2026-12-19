@@ -1,0 +1,7 @@
+---
+version: 2.0.2
+title: integer out of range errors
+file: ./test/jcsure_test.gleam
+test_name: integer_out_of_range_error_snapshot_test
+---
+#(Error(IntegerOutOfRange(9007199254740992)), Error(IntegerOutOfRange(-9007199254740992)))

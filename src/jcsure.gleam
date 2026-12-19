@@ -1,4 +1,5 @@
 import gleam/list
+import gleam/result
 import gleam/string_tree
 import ieee_float
 import splitter
@@ -170,6 +171,6 @@ fn serialize(value: Json) -> Result(String, EncodeError) {
 }
 
 pub fn encode(value: Json) -> Result(String, EncodeError) {
-  let _value = validate(value)
+  use _ <- result.try(validate(value))
   serialize(value)
 }
