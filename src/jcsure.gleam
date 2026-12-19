@@ -197,16 +197,18 @@ fn serialize_positive_number(magnitude: Float) -> String {
 // 7.1.12.1 step 5 and Note 2 shortest round-trip digits.
 fn decompose_positive_number(magnitude: Float) -> #(String, Int, Int) {
   let formatted = float.to_string(magnitude)
-  let #(mantissa, exponent) = case string.split_once(formatted, "e") {
-    Ok(#(mantissa, exponent_text)) -> #(
-      mantissa,
+  let #(significand, exponent) = case string.split_once(formatted, "e") {
+    Ok(#(significand, exponent_text)) -> #(
+      significand,
       result.unwrap(int.parse(exponent_text), 0),
     )
     Error(Nil) -> #(formatted, 0)
   }
-  let #(integer_part, fractional_part) = case string.split_once(mantissa, ".") {
+  let #(integer_part, fractional_part) = case
+    string.split_once(significand, ".")
+  {
     Ok(parts) -> parts
-    Error(Nil) -> #(mantissa, "")
+    Error(Nil) -> #(significand, "")
   }
   let raw_digits = integer_part <> fractional_part
   let without_leading_zeros = drop_leading_zeros(raw_digits)
@@ -235,7 +237,7 @@ fn serialize(value: Json) -> Result(String, EncodeError) {
   case value {
     Null -> todo
     Boolean(_) -> todo
-    Integer(_) -> todo
+    Integer(value) -> Ok(serialize_number(int.to_float(value)))
     Number(value) -> Ok(serialize_number(value))
     Text(value) -> Ok(serialize_string(value))
     Array(_) -> todo

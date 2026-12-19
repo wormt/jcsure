@@ -91,3 +91,21 @@ pub fn rfc_8785_section_3_2_2_numbers_test() -> Nil {
     assert jcsure.encode(jcsure.Number(value)) == Ok(expected)
   })
 }
+
+// 3.2.2.3: RFC 7493 2.2
+// safe integers serialize identically to binary64 doubles
+pub fn safe_integers_test() -> Nil {
+  let samples = [
+    #(-9_007_199_254_740_991, "-9007199254740991"),
+    #(-1, "-1"),
+    #(0, "0"),
+    #(100, "100"),
+    #(1_000_000_000_000_000, "1000000000000000"),
+    #(9_007_199_254_740_991, "9007199254740991"),
+  ]
+
+  list.each(samples, fn(sample) {
+    let #(value, expected) = sample
+    assert jcsure.encode(jcsure.Integer(value)) == Ok(expected)
+  })
+}
