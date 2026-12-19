@@ -19,4 +19,5 @@ jobs:
           # elixir-version: "1"
       - run: gleam deps download
       - run: gleam run -m birdie reject
+      - run: gleam test
       - run: gleam format --check src
