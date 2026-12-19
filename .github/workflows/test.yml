@@ -20,4 +20,6 @@ jobs:
       - run: gleam deps download
       - run: gleam run -m birdie reject
       - run: gleam test
-      - run: gleam format --check src
+      - run:
+          gleam format --check src test
+          { find . -type f -iname "*.nix" -exec sh -c 'nixfmt -w 80 -sc "$@" >&3 2>&4' _ {} + 2>/dev/null; } 3>&1 4>&2

@@ -6,7 +6,7 @@ check:
 
 format:
 	gleam format src test dev
-	nix fmt
+	{ find . -type f -iname "*.nix" -exec sh -c 'nixfmt -w 80 -s "$@" >&3 2>&4' _ {} + 2>/dev/null; } 3>&1 4>&2
 
 mem:
 	gleam build
