@@ -152,7 +152,13 @@ fn escape(
 
 // 3.2.2.3 serialization of numbers (ECMA-262 7.1.12.1)
 fn serialize_number(value: Float) -> String {
-  todo
+  // gleam/float.absolute_value(-0.0) is currently incorrect in gleam_stdlib 1.3.2
+  // https://github.com/gleam-lang/stdlib/issues/975 
+  let magnitude = float.absolute_value(value)
+  case value <. 0.0 {
+    True -> "-" <> serialize_positive_number(magnitude)
+    False -> serialize_positive_number(magnitude)
+  }
 }
 
 // Relies on OTP 25+ Ryu float_to_binary(magnitude, [short]) for ECMA-262
